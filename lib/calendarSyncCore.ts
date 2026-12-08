@@ -197,6 +197,13 @@ function mealBody(m: MealRow, siteUrl: string): GoogleEventBody {
   };
 }
 
+/** The fingerprint the single-calendar version stored for an entry (its body then also carried a colour). */
+export function firstVersionHash(entry: CalendarEntry): string {
+  const { summary, description, location, start, end, extendedProperties } = entryBody(entry);
+  const colorId = { meeting: "7", note: "8", blocked: "11" }[entry.kind];
+  return hashOf({ summary, description, location, start, end, colorId, extendedProperties });
+}
+
 /** Google's version of an entry's text and dates, laid over what the site has. */
 function fromGoogle(current: CalendarEntry, ev: GoogleEvent): CalendarEntry {
   const prefix = PREFIX[current.kind];
@@ -428,6 +435,14 @@ export async function runSync(ctx: SyncContext, report: SyncReport = emptyReport
     if (link && unreadable.has(calendarOf(link))) continue;
     const hash = hashOf(body);
     if (link && calendarOf(link) === target && link.content_hash === hash) continue;
+
+    // Something typed straight into Google and not changed since: only our bookkeeping is out of date, so the
+    // person's event is not rewritten.
+    const own = item.type === "entry" ? entries.get(item.id)! : null;
+    if (link && own?.source === "google" && calendarOf(link) === target && link.content_hash === firstVersionHash(own)) {
+      await saveLink(link, { content_hash: hash });
+      continue;
+    }
 
     const fresh = googleIdFor(item.type, item.id);
     // colorId null removes the per-event colour, so each calendar's own colour shows.
