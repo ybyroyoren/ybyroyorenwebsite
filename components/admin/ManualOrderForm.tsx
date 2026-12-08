@@ -93,7 +93,7 @@ export function ManualOrderForm({
           <div key={row.key} style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}>
             <select
               className={styles.miniSelect}
-              style={{ flex: 1 }}
+              style={{ flex: 1, minWidth: 0 }}
               value={row.productSizeId}
               onChange={(e) => updateRow(row.key, { productSizeId: e.target.value })}
             >

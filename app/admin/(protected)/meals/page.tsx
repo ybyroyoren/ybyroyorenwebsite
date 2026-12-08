@@ -244,7 +244,7 @@ export default async function AdminMealsPage({ searchParams }: { searchParams: P
             )}
 
             {isOwner && (
-              <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
                 {meal.status === "open" && (
                   <form action={setRegistrationClosed}>
                     <input type="hidden" name="id" value={meal.id} />

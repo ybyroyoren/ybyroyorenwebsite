@@ -420,8 +420,13 @@ async function run(): Promise<SyncReport | null> {
   return report;
 }
 
+// A local dev server shares the real database and Google calendar, and would write localhost links into it,
+// so it never syncs on its own.
+const autoSyncOff = () => process.env.NODE_ENV === "development";
+
 /** Runs a sync after the current response has been sent. Safe to call from any admin change. */
 export function scheduleCalendarSync(): void {
+  if (autoSyncOff()) return;
   try {
     after(async () => {
       await syncCalendar();
@@ -433,6 +438,7 @@ export function scheduleCalendarSync(): void {
 
 /** Like scheduleCalendarSync, but only when the last sync is older than `maxAgeSeconds`. */
 export function scheduleCalendarSyncIfStale(maxAgeSeconds = 120): void {
+  if (autoSyncOff()) return;
   try {
     after(async () => {
       const state = await readState();

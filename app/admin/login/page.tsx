@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { recordAdminLogin, recordFailedLogin } from "@/lib/actions/admin/session";
+import { isStandaloneApp } from "@/lib/standalone";
 import styles from "../admin.module.css";
 
 export default function AdminLoginPage() {
@@ -47,7 +48,8 @@ export default function AdminLoginPage() {
 
     // A full page load (not a client-side navigation): the new session cookie is sent for sure, and
     // the form can never be left "connecting" by a router that is waiting on something.
-    window.location.assign("/admin");
+    // From the home-screen icon, land on the calendar (what the app opens on).
+    window.location.assign(isStandaloneApp() ? "/admin/calendar" : "/admin");
   }
 
   return (
@@ -71,7 +73,9 @@ export default function AdminLoginPage() {
             <label htmlFor="email">אימייל</label>
             <input
               id="email"
+              name="email"
               type="email"
+              autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -81,7 +85,9 @@ export default function AdminLoginPage() {
             <label htmlFor="password">סיסמה</label>
             <input
               id="password"
+              name="password"
               type="password"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required

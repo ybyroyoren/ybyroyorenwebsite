@@ -343,7 +343,8 @@
     padding: 4px;
   }
   .chip,
-  .addBtn {
+  .addBtn,
+  .dayHead .addMenu {
     display: none;
   }
   .dots {
@@ -415,6 +416,11 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
 
+/* A closed menu must take no room at all: otherwise it widens the page on phones and pushes it sideways. */
+.addMenu:not([open]) .menuList {
+  display: none;
+}
+
 .menuList a {
   padding: 9px 12px;
   border-radius: 8px;
@@ -433,6 +439,13 @@
   opacity: 1;
 }
 
+/* On phones the toolbar button sits at the right edge, so its menu has to open towards the left. */
+@media (max-width: 720px) {
+  .toolbar .menuList {
+    inset-inline: 0 auto;
+  }
+}
+
 /* Google Calendar connection card */
 .googleCard {
   margin-top: 34px;
@@ -440,6 +453,9 @@
 
 .googleStatus {
   display: grid;
+  /* The calendar id and service-account address are very long: wrap them instead of widening the page. */
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 6px;
   margin-bottom: 14px;
   font-size: 14px;

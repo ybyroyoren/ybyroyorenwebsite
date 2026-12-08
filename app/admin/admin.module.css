@@ -1246,6 +1246,23 @@
     min-width: 0;
   }
 
+  /* Under 16px, iPhones zoom the page in every time a field is tapped. */
+  .content input,
+  .content select,
+  .content textarea {
+    font-size: 16px !important;
+  }
+
+  .card {
+    padding: 20px 16px;
+  }
+
+  /* Label and value in one pair per line, long e-mail addresses wrap. */
+  .details {
+    grid-template-columns: max-content minmax(0, 1fr);
+    overflow-wrap: anywhere;
+  }
+
   /* Wide tables scroll sideways inside their block instead of pushing the whole page. */
   .table {
     display: block;
