@@ -25,6 +25,8 @@ export interface CalendarEntry {
   startTime: string;
   endTime: string;
   source: "site" | "google";
+  /** Which calendar it belongs to; "" = the general one. */
+  calendarId: string;
 }
 
 export function entryFromRow(r: Record<string, unknown>): CalendarEntry {
@@ -41,11 +43,13 @@ export function entryFromRow(r: Record<string, unknown>): CalendarEntry {
     startTime: s("start_time"),
     endTime: s("end_time"),
     source: r.source === "google" ? "google" : "site",
+    calendarId: s("calendar_id"),
   };
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Cleans the form values into DB columns, or says what is wrong. */
 export function entryToRow(input: Record<string, unknown>): { row: Record<string, unknown> } | { error: string } {
@@ -70,6 +74,7 @@ export function entryToRow(input: Record<string, unknown>): { row: Record<string
       end_date: endDate,
       start_time: startTime,
       end_time: endTime,
+      calendar_id: UUID.test(text("calendarId")) ? text("calendarId") : null,
     },
   };
 }

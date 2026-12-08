@@ -7,7 +7,7 @@ import { syncCalendar } from "@/lib/calendarSync";
 // Google Calendar changes reach the site even when nobody has the calendar page open. The shared secret lives in
 // integration_settings (CALENDAR_CRON_SECRET), created by that migration.
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 function sameSecret(given: string, expected: string): boolean {
   const a = Buffer.from(given);

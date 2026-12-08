@@ -3,9 +3,9 @@ import { createSign } from "node:crypto";
 import { getSettings } from "@/lib/integrationSettings";
 
 // A small Google Calendar client (REST, no SDK) using a service account: the account's own sign-in is a signed
-// JWT exchanged for a one-hour access token, and the target calendar is shared with the service account's e-mail
-// address ("make changes to events"). Details are saved from the calendar admin screen, or come from the
-// environment (GOOGLE_CALENDAR_ID, GOOGLE_SERVICE_ACCOUNT_JSON).
+// JWT exchanged for a one-hour access token, and each target calendar is shared with the service account's e-mail
+// address ("make changes to events"). The key is saved from the calendar settings screen (or comes from
+// GOOGLE_SERVICE_ACCOUNT_JSON); the calendar ids live in the `calendars` table.
 
 const SCOPE = "https://www.googleapis.com/auth/calendar";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -15,20 +15,20 @@ const TIMEOUT_MS = 15000;
 export const GOOGLE_SETTING_NAMES = ["GOOGLE_CALENDAR_ID", "GOOGLE_SERVICE_ACCOUNT_JSON"] as const;
 
 export interface GoogleConfig {
-  calendarId: string;
   clientEmail: string;
   privateKey: string;
 }
 
-/** What is configured, without exposing the key. `config` is null until both parts are there and valid. */
-export async function loadGoogleConfig(): Promise<{ config: GoogleConfig | null; calendarId: string; clientEmail: string; problem: string | null }> {
+/** The saved service account, without exposing the key. `config` is null until the key is there and valid. */
+export async function loadGoogleConfig(): Promise<{ config: GoogleConfig | null; legacyCalendarId: string; clientEmail: string; problem: string | null }> {
   let saved: Record<string, string> = {};
   try {
     saved = await getSettings([...GOOGLE_SETTING_NAMES]);
   } catch {
     // table not there yet
   }
-  const calendarId = (saved.GOOGLE_CALENDAR_ID || process.env.GOOGLE_CALENDAR_ID || "").trim();
+  // The single calendar of the first version: still the general calendar if the table has none.
+  const legacyCalendarId = (saved.GOOGLE_CALENDAR_ID || process.env.GOOGLE_CALENDAR_ID || "").trim();
   const rawKey = (saved.GOOGLE_SERVICE_ACCOUNT_JSON || process.env.GOOGLE_SERVICE_ACCOUNT_JSON || "").trim();
 
   let clientEmail = "";
@@ -44,8 +44,8 @@ export async function loadGoogleConfig(): Promise<{ config: GoogleConfig | null;
       problem = "קובץ המפתח אינו JSON תקין";
     }
   }
-  const config = calendarId && clientEmail && privateKey && !problem ? { calendarId, clientEmail, privateKey } : null;
-  return { config, calendarId, clientEmail, problem };
+  const config = clientEmail && privateKey && !problem ? { clientEmail, privateKey } : null;
+  return { config, legacyCalendarId, clientEmail, problem };
 }
 
 const b64url = (input: Buffer | string) => Buffer.from(input).toString("base64url");
@@ -118,7 +118,7 @@ export interface GoogleEventBody {
   location?: string;
   start: GoogleTime;
   end: GoogleTime;
-  colorId?: string;
+  colorId?: string | null;
   status?: "confirmed" | "cancelled";
   extendedProperties?: { private?: Record<string, string> };
 }
@@ -130,54 +130,54 @@ export interface GoogleEvent extends GoogleEventBody {
   recurringEventId?: string;
 }
 
-const cal = (c: GoogleConfig) => `/calendars/${encodeURIComponent(c.calendarId)}`;
+const cal = (calendarId: string) => `/calendars/${encodeURIComponent(calendarId)}`;
+const eventPath = (calendarId: string, id: string) => `${cal(calendarId)}/events/${encodeURIComponent(id)}`;
 
-export async function getCalendar(config: GoogleConfig): Promise<{ summary: string; timeZone?: string }> {
-  return (await call<{ summary: string; timeZone?: string }>(config, "GET", cal(config)))!;
-}
+export const insertEvent = (config: GoogleConfig, calendarId: string, id: string, body: GoogleEventBody) =>
+  call<GoogleEvent>(config, "POST", `${cal(calendarId)}/events`, { ...body, id }) as Promise<GoogleEvent>;
 
-export const insertEvent = (config: GoogleConfig, id: string, body: GoogleEventBody) =>
-  call<GoogleEvent>(config, "POST", `${cal(config)}/events`, { ...body, id }) as Promise<GoogleEvent>;
+export const patchEvent = (config: GoogleConfig, calendarId: string, id: string, body: Partial<GoogleEventBody>) =>
+  call<GoogleEvent>(config, "PATCH", eventPath(calendarId, id), body) as Promise<GoogleEvent>;
 
-export const patchEvent = (config: GoogleConfig, id: string, body: Partial<GoogleEventBody>) =>
-  call<GoogleEvent>(config, "PATCH", `${cal(config)}/events/${id}`, body) as Promise<GoogleEvent>;
+export const getEvent = (config: GoogleConfig, calendarId: string, id: string) =>
+  call<GoogleEvent>(config, "GET", eventPath(calendarId, id)) as Promise<GoogleEvent>;
 
-export async function deleteEvent(config: GoogleConfig, id: string): Promise<void> {
+export const moveEvent = (config: GoogleConfig, calendarId: string, id: string, destination: string) =>
+  call<GoogleEvent>(config, "POST", `${eventPath(calendarId, id)}/move?destination=${encodeURIComponent(destination)}`) as Promise<GoogleEvent>;
+
+export async function deleteEvent(config: GoogleConfig, calendarId: string, id: string): Promise<void> {
   try {
-    await call(config, "DELETE", `${cal(config)}/events/${id}`);
+    await call(config, "DELETE", eventPath(calendarId, id));
   } catch (e) {
     // already gone is fine
     if (!(e instanceof GoogleError) || (e.status !== 404 && e.status !== 410)) throw e;
   }
 }
 
-/** Changes since `syncToken` (or every event, when there is none). `tokenExpired` means start over. */
-export async function listChanges(
+/**
+ * Every event between the two moments, with repeating events expanded into their single dates.
+ * `accessRole` says what the service account may do there ("writer"/"owner" can write).
+ */
+export async function listEvents(
   config: GoogleConfig,
-  syncToken: string | null
-): Promise<{ events: GoogleEvent[]; nextSyncToken: string | null; tokenExpired: boolean }> {
+  calendarId: string,
+  timeMin: string,
+  timeMax: string
+): Promise<{ events: GoogleEvent[]; accessRole: string; summary: string }> {
   const events: GoogleEvent[] = [];
   let pageToken: string | undefined;
-  for (let page = 0; page < 20; page++) {
-    const params = new URLSearchParams({ showDeleted: "true", maxResults: "250" });
-    if (syncToken) params.set("syncToken", syncToken);
+  for (let page = 0; page < 40; page++) {
+    const params = new URLSearchParams({ singleEvents: "true", maxResults: "250", timeMin, timeMax });
     if (pageToken) params.set("pageToken", pageToken);
-    try {
-      const data = await call<{ items?: GoogleEvent[]; nextPageToken?: string; nextSyncToken?: string }>(
-        config,
-        "GET",
-        `${cal(config)}/events?${params}`
-      );
-      events.push(...(data?.items ?? []));
-      if (data?.nextPageToken) {
-        pageToken = data.nextPageToken;
-        continue;
-      }
-      return { events, nextSyncToken: data?.nextSyncToken ?? null, tokenExpired: false };
-    } catch (e) {
-      if (e instanceof GoogleError && e.status === 410) return { events: [], nextSyncToken: null, tokenExpired: true };
-      throw e;
-    }
+    const data = await call<{ items?: GoogleEvent[]; nextPageToken?: string; accessRole?: string; summary?: string }>(
+      config,
+      "GET",
+      `${cal(calendarId)}/events?${params}`
+    );
+    events.push(...(data?.items ?? []));
+    if (!data?.nextPageToken) return { events, accessRole: data?.accessRole ?? "", summary: data?.summary ?? "" };
+    pageToken = data.nextPageToken;
   }
-  return { events, nextSyncToken: null, tokenExpired: false };
+  // A cut-off list would look like deletions, so it is an error rather than a partial answer.
+  throw new GoogleError(0, "יש ביומן יותר מדי אירועים לקריאה אחת");
 }

@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 import { deleteCalendarEntry, saveCalendarEntry } from "@/lib/actions/admin/calendar";
 import { ENTRY_KINDS, entryFromRow, type EntryKind } from "@/lib/calendarEntries";
 import { todayIsraelIso } from "@/lib/date";
+import { loadCalendars } from "@/lib/calendarsData";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import styles from "../../../admin.module.css";
 import e from "./entry.module.css";
@@ -15,11 +16,17 @@ export default async function CalendarEntryPage({
 }: {
   searchParams: Promise<{ id?: string; date?: string; kind?: string; error?: string }>;
 }) {
-  await requireAdminSection("calendar");
+  const admin = await requireAdminSection("calendar");
   const { id, date, kind, error } = await searchParams;
 
   const row = id ? (await supabaseAdmin().from("calendar_entries").select("*").eq("id", id).maybeSingle()).data : null;
   const entry = row ? entryFromRow(row) : null;
+
+  // Meetings go to the general calendar or to a team member's; an entry already elsewhere keeps its place.
+  const calendars = await loadCalendars();
+  const general = calendars.find((c) => c.kind === "general")!;
+  const choices = calendars.filter((c) => c.kind === "general" || c.kind === "personal" || c.id === entry?.calendarId);
+  const currentCalendar = choices.find((c) => c.id === entry?.calendarId)?.id ?? general.id;
 
   const startDate = entry?.startDate ?? (date && ISO_DATE.test(date) ? date : todayIsraelIso());
   const currentKind: EntryKind = entry?.kind ?? (kind === "note" || kind === "blocked" ? kind : "meeting");
@@ -47,6 +54,16 @@ export default async function CalendarEntryPage({
         </div>
 
         <div className={e.grid}>
+          <div className={`${styles.field} ${e.full}`}>
+            <label htmlFor="calendarId">יומן</label>
+            <select id="calendarId" name="calendarId" defaultValue={currentCalendar}>
+              {choices.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className={`${styles.field} ${e.full}`}>
             <label htmlFor="title">כותרת</label>
             <input id="title" name="title" required defaultValue={entry?.title ?? ""} placeholder="למשל: פגישה עם ספק הירקות / דנה בחופשה" />
@@ -86,6 +103,14 @@ export default async function CalendarEntryPage({
           </Link>
         </div>
       </form>
+
+      {entry && admin.role === "owner" && (
+        <p>
+          <Link href={`/admin/kitchen/events/new?entry=${entry.id}`} className={styles.btnSecondary}>
+            זה אירוע? פתיחת תיק אירוע
+          </Link>
+        </p>
+      )}
 
       {entry && (
         <form action={deleteCalendarEntry}>

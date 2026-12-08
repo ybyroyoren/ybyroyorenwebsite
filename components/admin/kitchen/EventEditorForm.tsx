@@ -46,6 +46,8 @@ export interface EventPrefill {
   guestCount?: number;
   notes?: string;
   dossier?: Partial<KLEventDossier>;
+  /** A calendar entry this event file replaces. */
+  fromEntryId?: string;
 }
 
 function emptySeats(count: number, existing: KLEvent["seats"]): SeatRow[] {
@@ -177,7 +179,7 @@ export function EventEditorForm({
     const res = await fetch(url, {
       method: eventId ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(eventId ? payload : { ...payload, fromEntryId: prefill?.fromEntryId }),
     });
     const data = await res.json();
     setSaving(false);

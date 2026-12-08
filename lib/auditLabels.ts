@@ -34,6 +34,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   team_members: "איש צוות (אודות)",
   shop_settings: "הגדרות חנות",
   calendar_entries: "רשומה בלוח שנה",
+  calendars: "הגדרות יומן",
   kl_suppliers: "ספק",
   kl_equipment: "ציוד",
   kl_guests: "סועד קבוע",
