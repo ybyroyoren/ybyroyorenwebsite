@@ -128,6 +128,7 @@ export function EventEditorForm({
     setSavedAt(null);
   };
 
+  const calendarHref = /^\d{4}-\d{2}-\d{2}$/.test(date) ? `/admin/calendar?d=${date}` : "/admin/calendar";
   const guests_ = Math.max(0, parseInt(guestCount, 10) || 0);
   const totals = dossierTotal(dos, guests_);
   const gaps = staffGaps(dos);
@@ -187,11 +188,7 @@ export function EventEditorForm({
       setError(data.error ?? "שמירה נכשלה");
       return;
     }
-    if (!eventId && data.id) {
-      router.replace(`/admin/kitchen/events/${data.id}`);
-      return;
-    }
-    setSavedAt(Date.now());
+    router.push(calendarHref);
     router.refresh();
   }
 
@@ -206,6 +203,9 @@ export function EventEditorForm({
 
   return (
     <form onSubmit={handleSubmit}>
+      <Link href={calendarHref} className={styles.btnSecondary} style={{ display: "inline-block", marginBottom: 16 }}>
+        → חזרה ללוח שנה
+      </Link>
       <nav className={d.jumpNav} aria-label="קפיצה לחלק בתיק">
         {SECTIONS.map(([id, label]) => (
           <a key={id} href={`#${id}`}>
@@ -766,6 +766,9 @@ export function EventEditorForm({
           {saving ? "שומר..." : eventId ? "שמירת התיק" : "יצירת תיק אירוע"}
         </button>
         {savedAt && <span className={d.saved}>✓ נשמר</span>}
+        <Link href={calendarHref} className={styles.btnSecondary}>
+          חזרה ללוח שנה
+        </Link>
         <span className={d.spacer} />
         {eventId && (
           <>
