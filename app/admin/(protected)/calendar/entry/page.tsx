@@ -16,7 +16,7 @@ export default async function CalendarEntryPage({
 }: {
   searchParams: Promise<{ id?: string; date?: string; kind?: string; error?: string }>;
 }) {
-  const admin = await requireAdminSection("calendar");
+  await requireAdminSection("calendar");
   const { id, date, kind, error } = await searchParams;
 
   const row = id ? (await supabaseAdmin().from("calendar_entries").select("*").eq("id", id).maybeSingle()).data : null;
@@ -104,7 +104,7 @@ export default async function CalendarEntryPage({
         </div>
       </form>
 
-      {entry && admin.role === "owner" && (
+      {entry && (
         <p>
           <Link href={`/admin/kitchen/events/new?entry=${entry.id}`} className={styles.btnSecondary}>
             זה אירוע? פתיחת תיק אירוע

@@ -1,14 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { expireMeals } from "@/lib/cache";
 import { scheduleCalendarSync } from "@/lib/calendarSync";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 export async function createMeal(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const title = String(formData.get("title") ?? "").trim();
@@ -41,8 +41,8 @@ export async function createMeal(formData: FormData): Promise<void> {
 }
 
 export async function closeMeal(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
   const id = String(formData.get("id") ?? "");
   if (!id) return;
@@ -53,8 +53,8 @@ export async function closeMeal(formData: FormData): Promise<void> {
 }
 
 export async function reopenMeal(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
   const id = String(formData.get("id") ?? "");
   if (!id) return;
@@ -65,8 +65,8 @@ export async function reopenMeal(formData: FormData): Promise<void> {
 }
 
 export async function deleteMeal(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
   const id = String(formData.get("id") ?? "");
   if (!id) return;
@@ -79,8 +79,8 @@ export async function deleteMeal(formData: FormData): Promise<void> {
 
 /** Closes (or reopens) registration for one meal by hand. A closed meal stays visible, shown as full. */
 export async function setRegistrationClosed(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
   await supabaseAdmin()
@@ -96,8 +96,8 @@ const METER_MODES = ["auto", "real", "hidden"];
 
 /** How this meal's seats are shown on the public page: the text and the meter are chosen separately. */
 export async function updateMealDisplay(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   const textMode = String(formData.get("textMode") ?? "auto");
   const meterMode = String(formData.get("meterMode") ?? "auto");

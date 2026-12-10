@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
-/** Anyone with admin access (owner/kitchen/sales) can check off prep items. */
+/** Anyone with the calendar / private events permission can check off prep items. */
 export async function toggleCompletedItem(formData: FormData): Promise<void> {
-  await requireAdmin();
+  if (!(await requirePermission("calendar"))) return;
 
   const eventId = String(formData.get("eventId") ?? "");
   const itemKey = String(formData.get("itemKey") ?? "");

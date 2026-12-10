@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin-auth";
+import { can, requireAdminSection } from "@/lib/admin-auth";
 import { getIngredients, getInvoiceItems, getSuppliers } from "@/lib/kitchen/data";
 import {
   addForm,
@@ -22,8 +22,8 @@ export default async function KitchenIngredientsPage({
 }: {
   searchParams: Promise<{ sort?: string; dir?: string }>;
 }) {
-  const admin = await requireAdmin();
-  const isOwner = admin.role === "owner";
+  const admin = await requireAdminSection("kitchen_ledger");
+  const isOwner = can(admin, "calendar");
   const sp = await searchParams;
 
   const [ingredients, items, suppliers] = await Promise.all([getIngredients(), getInvoiceItems(), getSuppliers()]);

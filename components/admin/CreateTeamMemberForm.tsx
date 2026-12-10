@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { createTeamMember } from "@/lib/actions/admin/team";
+import { TeamAccessFields } from "@/components/admin/TeamAccessFields";
 import styles from "@/app/admin/admin.module.css";
 
 const initialState = { error: null as string | null };
@@ -19,14 +20,7 @@ export function CreateTeamMemberForm() {
         <label>סיסמה זמנית</label>
         <input name="password" type="text" minLength={8} required />
       </div>
-      <div className={styles.field}>
-        <label>תפקיד</label>
-        <select name="role" defaultValue="kitchen">
-          <option value="kitchen">מטבח</option>
-          <option value="sales">מכירות</option>
-          <option value="owner">בעלים</option>
-        </select>
-      </div>
+      <TeamAccessFields />
       {state.error && <p className={styles.error}>{state.error}</p>}
       <button type="submit" className={styles.btn} disabled={pending}>
         {pending ? "יוצר..." : "הוספת איש/אשת צוות"}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin-auth";
+import { can, requireAdminSection } from "@/lib/admin-auth";
 import { getEquipmentList } from "@/lib/kitchen/data";
 import { createEquipment, deleteEquipment, updateEquipment } from "@/lib/actions/admin/kitchen-basics";
 import { EquipmentRow } from "@/components/admin/kitchen/EquipmentRow";
@@ -12,8 +12,8 @@ export default async function KitchenEquipmentPage({
 }: {
   searchParams: Promise<{ sort?: string; dir?: string }>;
 }) {
-  const admin = await requireAdmin();
-  const isOwner = admin.role === "owner";
+  const admin = await requireAdminSection("kitchen_ledger");
+  const isOwner = can(admin, "calendar");
   const sp = await searchParams;
   const equipment = sortRows(await getEquipmentList(), sp, {
     name: (e) => e.name,

@@ -1,4 +1,4 @@
-import { requireAdminSection } from "@/lib/admin-auth";
+import { requireAdminSection, can } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { getCategories } from "@/lib/categories";
 import { getAllergens } from "@/lib/allergens";
@@ -36,7 +36,7 @@ import styles from "../../admin.module.css";
 export default async function AdminProductsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
   const admin = await requireAdminSection("products");
   const { error: pageError, saved } = await searchParams;
-  const isOwner = admin.role === "owner";
+  const isOwner = can(admin, "shop_admin");
   const minOrder = await fetchMinOrderFresh();
 
   // Includes inactive products too (unlike the public getActiveProducts()).

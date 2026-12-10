@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin-auth";
+import { can, requireAdminSection } from "@/lib/admin-auth";
 import { getKitchenGraph } from "@/lib/kitchen/data";
 import { recipeBaseCost, recipeCostPerBaseUnit, recipeHasMissingPrices } from "@/lib/kitchen/algorithms";
 import { formatCurrencyExact } from "@/lib/pricing";
@@ -10,8 +10,8 @@ import styles from "../../../admin.module.css";
 const TYPE_LABEL = { dish: "מנה סופית", prep: "הכנה" };
 
 export default async function KitchenRecipesPage() {
-  const admin = await requireAdmin();
-  const isOwner = admin.role === "owner";
+  const admin = await requireAdminSection("kitchen_ledger");
+  const isOwner = can(admin, "calendar");
   const { recipesById, ingredientsById } = await getKitchenGraph();
   const recipes = Array.from(recipesById.values()).sort((a, b) => a.name.localeCompare(b.name, "he"));
 

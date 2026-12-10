@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin-auth";
+import { can, requireAdminSection } from "@/lib/admin-auth";
 import { getSuppliers } from "@/lib/kitchen/data";
 import { createSupplier, deleteSupplier, updateSupplier } from "@/lib/actions/admin/kitchen-basics";
 import { SupplierRow } from "@/components/admin/kitchen/SupplierRow";
@@ -12,8 +12,8 @@ export default async function KitchenSuppliersPage({
 }: {
   searchParams: Promise<{ sort?: string; dir?: string }>;
 }) {
-  const admin = await requireAdmin();
-  const isOwner = admin.role === "owner";
+  const admin = await requireAdminSection("kitchen_ledger");
+  const isOwner = can(admin, "calendar");
   const sp = await searchParams;
   const suppliers = sortRows(await getSuppliers(), sp, {
     name: (s) => s.name,

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireOwner } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { normalizePhone, toLocalIsraeli } from "@/lib/phone";
 import { saveSettings } from "@/lib/integrationSettings";
@@ -10,8 +10,8 @@ import { logAdminEvent } from "@/lib/audit";
 import { sendAndLogSms, sendAndLogWhatsApp } from "@/lib/notifications";
 
 export async function addNotificationRecipient(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requireOwner();
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -28,8 +28,8 @@ export async function addNotificationRecipient(formData: FormData): Promise<void
 }
 
 export async function updateNotificationRecipient(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requireOwner();
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const id = String(formData.get("id") ?? "");
@@ -48,8 +48,8 @@ export async function updateNotificationRecipient(formData: FormData): Promise<v
 }
 
 export async function deleteNotificationRecipient(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requireOwner();
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const id = String(formData.get("id") ?? "");
@@ -63,8 +63,8 @@ export async function deleteNotificationRecipient(formData: FormData): Promise<v
 
 /** Saves the SMS4Free connection details. Empty fields are left as they were; secrets are never logged or shown back. */
 export async function saveSmsSettings(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requireOwner();
+  if (!admin) return;
 
   const text = (name: string) => String(formData.get(name) ?? "").trim();
   const asSender = (raw: string) => {
@@ -104,8 +104,8 @@ export async function saveSmsSettings(formData: FormData): Promise<void> {
 }
 
 export async function addSmsRecipient(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requireOwner();
+  if (!admin) return;
 
   const phone = normalizePhone(String(formData.get("phone") ?? ""));
   if (!phone) redirect("/admin/notifications?error=phone");
@@ -125,8 +125,8 @@ export async function addSmsRecipient(formData: FormData): Promise<void> {
 }
 
 export async function updateSmsRecipient(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requireOwner();
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
@@ -143,8 +143,8 @@ export async function updateSmsRecipient(formData: FormData): Promise<void> {
 }
 
 export async function deleteSmsRecipient(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requireOwner();
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
@@ -154,8 +154,8 @@ export async function deleteSmsRecipient(formData: FormData): Promise<void> {
 
 /** Sends a test message to one number; the result shows up in the send log on the same page. */
 export async function testSmsRecipient(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requireOwner();
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
@@ -173,8 +173,8 @@ export async function testSmsRecipient(formData: FormData): Promise<void> {
 // ---------- WhatsApp ----------
 
 export async function addWhatsAppRecipient(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requireOwner();
+  if (!admin) return;
 
   const phone = normalizePhone(String(formData.get("phone") ?? ""));
   if (!phone) redirect("/admin/notifications?error=phone");
@@ -194,8 +194,8 @@ export async function addWhatsAppRecipient(formData: FormData): Promise<void> {
 }
 
 export async function updateWhatsAppRecipient(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requireOwner();
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
@@ -212,8 +212,8 @@ export async function updateWhatsAppRecipient(formData: FormData): Promise<void>
 }
 
 export async function deleteWhatsAppRecipient(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requireOwner();
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
@@ -223,8 +223,8 @@ export async function deleteWhatsAppRecipient(formData: FormData): Promise<void>
 
 /** Sends a test message to one number; the result shows up in the send log on the same page. */
 export async function testWhatsAppRecipient(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requireOwner();
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 

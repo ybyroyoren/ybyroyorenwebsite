@@ -51,7 +51,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
   const calendarId = (kind: CalendarKind) => calendars.find((c) => c.kind === kind)!.id;
   const calendarById = new Map(calendars.map((c) => [c.id, c]));
   const takenByMeal = new Map<string, number>((availability ?? []).map((a: { meal_id: string; taken_seats: number }) => [a.meal_id, a.taken_seats]));
-  const eventHref = (id: string) => (isOwner ? `/admin/kitchen/events/${id}` : `/admin/kitchen/events/${id}/summary`);
+  const eventHref = (id: string) => `/admin/kitchen/events/${id}`;
 
   type EventRow = {
     id: string;
@@ -185,7 +185,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
         calendars={calendars.map(({ id, name, color }) => ({ id, name, color }))}
         today={today}
         initialDay={initialDay}
-        canAddEvent={isOwner}
+        canAddEvent
       />
 
       {isOwner && (

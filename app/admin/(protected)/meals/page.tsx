@@ -1,4 +1,4 @@
-import { requireAdminSection } from "@/lib/admin-auth";
+import { requireAdminSection, can } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { closeMeal, createMeal, deleteMeal, reopenMeal, setRegistrationClosed, updateMealDisplay } from "@/lib/actions/admin/meals";
 import {
@@ -40,7 +40,7 @@ export default async function AdminMealsPage({ searchParams }: { searchParams: P
   const { tab } = await searchParams;
   const activeTab = tab === "archive" ? "archive" : "active";
   const admin = await requireAdminSection("meals");
-  const isOwner = admin.role === "owner";
+  const isOwner = can(admin, "meals");
   const db = supabaseAdmin();
   const { data: meals } = await db
     .from("meals")

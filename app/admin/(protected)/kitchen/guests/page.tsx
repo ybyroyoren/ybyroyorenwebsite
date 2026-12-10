@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin-auth";
+import { can, requireAdminSection } from "@/lib/admin-auth";
 import { getEvents, getGuestsList, getKitchenGraph } from "@/lib/kitchen/data";
 import { createGuest, deleteGuest, updateGuest } from "@/lib/actions/admin/kitchen-basics";
 import { GuestRow } from "@/components/admin/kitchen/GuestRow";
@@ -13,8 +13,8 @@ export default async function KitchenGuestsPage({
 }: {
   searchParams: Promise<{ sort?: string; dir?: string }>;
 }) {
-  const admin = await requireAdmin();
-  const isOwner = admin.role === "owner";
+  const admin = await requireAdminSection("kitchen_ledger");
+  const isOwner = can(admin, "calendar");
   const sp = await searchParams;
   const [rawGuests, events, { recipesById }] = await Promise.all([getGuestsList(), getEvents(), getKitchenGraph()]);
   const guests = sortRows(rawGuests, sp, {

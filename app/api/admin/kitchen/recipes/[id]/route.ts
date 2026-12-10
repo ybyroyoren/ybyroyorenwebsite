@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { deleteRecipe, updateRecipe, type RecipeInput } from "@/lib/kitchen/mutations";
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") {
+  const admin = await requirePermission("calendar");
+  if (!admin) {
     return NextResponse.json({ error: "אין הרשאה" }, { status: 403 });
   }
 
@@ -18,8 +18,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 }
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") {
+  const admin = await requirePermission("calendar");
+  if (!admin) {
     return NextResponse.json({ error: "אין הרשאה" }, { status: 403 });
   }
 

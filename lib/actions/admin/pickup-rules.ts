@@ -2,14 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function addPickupRule(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
 
   const text = (name: string) => String(formData.get(name) ?? "").trim();
   const startDate = ISO.test(text("startDate")) ? text("startDate") : null;
@@ -41,8 +41,8 @@ export async function addPickupRule(formData: FormData): Promise<void> {
 }
 
 export async function togglePickupRule(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
   await supabaseAdmin()
@@ -53,8 +53,8 @@ export async function togglePickupRule(formData: FormData): Promise<void> {
 }
 
 export async function deletePickupRule(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
   await supabaseAdmin().from("pickup_rules").delete().eq("id", id);

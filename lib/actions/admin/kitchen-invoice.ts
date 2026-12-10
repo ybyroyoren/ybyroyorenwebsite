@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { getInvoiceItems, getKitchenGraph } from "@/lib/kitchen/data";
 import {
@@ -41,8 +41,7 @@ function unitsValue(fd: FormData): number {
 }
 
 async function owner() {
-  const admin = await requireAdmin();
-  return admin.role === "owner" ? admin : null;
+  return requirePermission("calendar");
 }
 
 function itemFields(fd: FormData) {

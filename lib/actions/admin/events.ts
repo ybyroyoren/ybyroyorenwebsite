@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 export async function updateInquiryStatus(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner" && admin.role !== "sales") return;
+  const admin = await requirePermission("calendar");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const id = String(formData.get("id") ?? "");
@@ -27,8 +27,8 @@ export async function updateInquiryStatus(formData: FormData): Promise<void> {
 }
 
 export async function deleteInquiry(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("calendar");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const id = String(formData.get("id") ?? "");

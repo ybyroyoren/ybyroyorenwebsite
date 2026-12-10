@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/admin-auth";
+import { can, requireAdmin } from "@/lib/admin-auth";
 import { expireTeam } from "@/lib/cache";
 import { movedOrder, parseIds } from "@/lib/reorder";
 import { supabaseAdmin } from "@/lib/supabase/server";
@@ -10,7 +10,7 @@ import { createUploadTicket, deleteImage, type UploadTicket } from "@/lib/storag
 // The people shown in the "team" section of the About page. Owner only.
 
 async function owner(): Promise<boolean> {
-  return (await requireAdmin()).role === "owner";
+  return can(await requireAdmin(), "content");
 }
 
 function done() {

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { expireMedia } from "@/lib/cache";
 import { movedOrder, parseIds } from "@/lib/reorder";
 import { supabaseAdmin } from "@/lib/supabase/server";
@@ -27,15 +27,15 @@ function revalidateMediaPaths() {
 // Supabase Storage via a signed URL, never through this server — Vercel's
 // serverless body-size ceiling would otherwise silently reject real photos.
 export async function getMediaUploadTicket(location: string, filename: string): Promise<UploadTicket | null> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return null;
+  const admin = await requirePermission("content");
+  if (!admin) return null;
   if (!VALID_LOCATIONS.includes(location as MediaLocation)) return null;
   return createUploadTicket(`site/${location}`, filename);
 }
 
 export async function attachMedia(location: string, url: string): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("content");
+  if (!admin) return;
   if (!VALID_LOCATIONS.includes(location as MediaLocation) || !url) return;
   const db = supabaseAdmin();
 
@@ -64,8 +64,8 @@ export async function attachMedia(location: string, url: string): Promise<void> 
 }
 
 export async function deleteMedia(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("content");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const id = String(formData.get("id") ?? "");
@@ -80,8 +80,8 @@ export async function deleteMedia(formData: FormData): Promise<void> {
 
 /** Order of the photos in one carousel. `order` = the photo ids as currently listed. */
 export async function moveMedia(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("content");
+  if (!admin) return;
   const location = String(formData.get("location") ?? "");
   const next = movedOrder(parseIds(formData.get("order")), String(formData.get("id") ?? ""), String(formData.get("direction") ?? ""));
   if (!VALID_LOCATIONS.includes(location as MediaLocation) || !next) return;

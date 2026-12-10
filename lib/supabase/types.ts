@@ -6,7 +6,7 @@ export type StockStatus = "in_stock" | "out_of_stock";
 export type OrderStatus = "pending" | "paid" | "cancelled";
 export type RegistrationStatus = "pending" | "paid" | "cancelled";
 export type NewsletterSource = "footer" | "events_form";
-export type AdminRole = "owner" | "kitchen" | "sales";
+export type AdminRole = "owner" | "staff" | "kitchen" | "sales";
 export type MealStatus = "open" | "closed";
 export type SeatsTextMode = "auto" | "open" | "few" | "exact" | "full" | "custom" | "hidden";
 export type SeatsMeterMode = "auto" | "real" | "hidden";
@@ -262,6 +262,7 @@ export interface Database {
         Row: {
           id: string;
           role: AdminRole;
+          permissions: string[];
           created_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["admin_profiles"]["Row"]> & {

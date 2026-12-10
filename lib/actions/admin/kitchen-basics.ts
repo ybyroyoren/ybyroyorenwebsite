@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import type { KLEquipRef } from "@/lib/kitchen/types";
 
@@ -10,8 +10,8 @@ const BASE_PATH = "/admin/kitchen";
 // ---------- suppliers ----------
 
 export async function createSupplier(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("calendar");
+  if (!admin) return;
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return;
 
@@ -26,8 +26,8 @@ export async function createSupplier(formData: FormData): Promise<void> {
 }
 
 export async function updateSupplier(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("calendar");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
@@ -45,8 +45,8 @@ export async function updateSupplier(formData: FormData): Promise<void> {
 }
 
 export async function deleteSupplier(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("calendar");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
@@ -61,8 +61,8 @@ export async function deleteSupplier(formData: FormData): Promise<void> {
 // ---------- equipment ----------
 
 export async function createEquipment(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("calendar");
+  if (!admin) return;
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return;
 
@@ -72,8 +72,8 @@ export async function createEquipment(formData: FormData): Promise<void> {
 }
 
 export async function updateEquipment(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("calendar");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
@@ -89,8 +89,8 @@ export async function updateEquipment(formData: FormData): Promise<void> {
 }
 
 export async function deleteEquipment(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("calendar");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
@@ -117,8 +117,8 @@ export async function deleteEquipment(formData: FormData): Promise<void> {
 // ---------- guests ----------
 
 export async function createGuest(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("calendar");
+  if (!admin) return;
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return;
 
@@ -132,8 +132,8 @@ export async function createGuest(formData: FormData): Promise<void> {
 }
 
 export async function updateGuest(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("calendar");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
@@ -150,8 +150,8 @@ export async function updateGuest(formData: FormData): Promise<void> {
 }
 
 export async function deleteGuest(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("calendar");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 

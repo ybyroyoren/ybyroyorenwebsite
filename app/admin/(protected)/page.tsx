@@ -19,6 +19,6 @@ const SECTION_PATH: Record<string, string> = {
 
 export default async function AdminHomePage() {
   const admin = await requireAdmin();
-  const [firstSection] = accessibleSections(admin.role);
+  const [firstSection] = accessibleSections(admin);
   redirect(firstSection ? SECTION_PATH[firstSection] : "/admin/login");
 }

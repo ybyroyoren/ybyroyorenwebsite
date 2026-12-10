@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin-auth";
+import { can, requireAdminSection } from "@/lib/admin-auth";
 import { getEvents } from "@/lib/kitchen/data";
 import { DEAL_STATUS_LABEL, categoryLabel } from "@/lib/kitchen/eventDossier";
 import { AdminSearchGrid } from "@/components/admin/kitchen/AdminSearch";
@@ -16,8 +16,8 @@ function formatEventDate(date: string | null): string {
 }
 
 export default async function KitchenEventsPage() {
-  const admin = await requireAdmin();
-  const isOwner = admin.role === "owner";
+  const admin = await requireAdminSection("kitchen_ledger");
+  const isOwner = can(admin, "calendar");
   const events = await getEvents();
 
   return (

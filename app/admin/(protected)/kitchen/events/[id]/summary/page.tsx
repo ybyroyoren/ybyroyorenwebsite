@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin-auth";
+import { can, requireAdminSection } from "@/lib/admin-auth";
 import { getCompletedItemKeys, getEventById, getGuestsList, getKitchenGraph } from "@/lib/kitchen/data";
 import {
   aggregateIngredientsForMenu,
@@ -111,8 +111,8 @@ function PrepNode({ node, eventId, completed, depth }: { node: PrepTreeNode; eve
 }
 
 export default async function EventSummaryPage({ params }: { params: Promise<{ id: string }> }) {
-  const admin = await requireAdmin();
-  const isOwner = admin.role === "owner";
+  const admin = await requireAdminSection("kitchen_ledger");
+  const isOwner = can(admin, "calendar");
 
   const { id } = await params;
   const [event, graph, guests, completed] = await Promise.all([

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { expireMeals } from "@/lib/cache";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { DEPOSIT_PER_SEAT } from "@/lib/mealPayments";
@@ -44,8 +44,8 @@ async function syncRegistrationSeats(db: Db, registrationId: string): Promise<vo
 }
 
 export async function createManualRegistration(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const mealId = String(formData.get("mealId") ?? "");
@@ -90,8 +90,8 @@ export async function createManualRegistration(formData: FormData): Promise<void
 }
 
 export async function updateRegistrationContact(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
   const id = String(formData.get("id") ?? "");
   if (!id) return;
@@ -110,8 +110,8 @@ export async function updateRegistrationContact(formData: FormData): Promise<voi
 }
 
 export async function deleteRegistration(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
   const id = String(formData.get("id") ?? "");
   if (!id) return;
@@ -122,8 +122,8 @@ export async function deleteRegistration(formData: FormData): Promise<void> {
 }
 
 export async function moveRegistrationToMeal(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
   const id = String(formData.get("id") ?? "");
   const targetMealId = String(formData.get("targetMealId") ?? "");
@@ -135,8 +135,8 @@ export async function moveRegistrationToMeal(formData: FormData): Promise<void> 
 }
 
 export async function addDinerToRegistration(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const registrationId = String(formData.get("registrationId") ?? "");
@@ -166,8 +166,8 @@ export async function addDinerToRegistration(formData: FormData): Promise<void> 
 }
 
 export async function updateDiner(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
   const id = String(formData.get("id") ?? "");
   if (!id) return;
@@ -186,8 +186,8 @@ export async function updateDiner(formData: FormData): Promise<void> {
 }
 
 export async function deleteDiner(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
   const id = String(formData.get("id") ?? "");
   const registrationId = String(formData.get("registrationId") ?? "");
@@ -244,8 +244,8 @@ const money = (value: FormDataEntryValue | null) => {
 
 /** Sets what was paid and the two discounts of a booking (the payment editor). */
 export async function updateRegistrationPayment(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
   await savePayment(supabaseAdmin(), id, money(formData.get("paidAmount")), money(formData.get("depositDiscount")), money(formData.get("balanceDiscount")));
@@ -254,8 +254,8 @@ export async function updateRegistrationPayment(formData: FormData): Promise<voi
 
 /** A payment received: adds `amount` to what the booking has paid so far. */
 export async function addRegistrationPayment(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
   const id = String(formData.get("id") ?? "");
   const amount = money(formData.get("amount"));
@@ -268,8 +268,8 @@ export async function addRegistrationPayment(formData: FormData): Promise<void> 
 
 /** The customer paid everything: the amount paid becomes the whole meal (after discounts). */
 export async function markRegistrationPaidInFull(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
   const id = String(formData.get("id") ?? "");
   if (!id) return;
@@ -291,8 +291,8 @@ export async function markRegistrationPaidInFull(formData: FormData): Promise<vo
  * For a meal that already took place, when the day-of-meal balance was paid at the table and never recorded.
  */
 export async function markMealPaidInFull(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
   const mealId = String(formData.get("mealId") ?? "");
   if (!mealId) return;
@@ -313,8 +313,8 @@ export async function markMealPaidInFull(formData: FormData): Promise<void> {
 }
 
 export async function moveDinerToMeal(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("meals");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const dinerId = String(formData.get("dinerId") ?? "");

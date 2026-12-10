@@ -1,13 +1,13 @@
 import { notFound, redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/admin-auth";
+import { can, requireAdminSection } from "@/lib/admin-auth";
 import { getEquipmentList, getIngredients, getRecipes } from "@/lib/kitchen/data";
 import { wouldCreateCycle } from "@/lib/kitchen/algorithms";
 import { buildRecipeOptions } from "@/lib/kitchen/recipeOptions";
 import { RecipeEditorForm } from "@/components/admin/kitchen/RecipeEditorForm";
 
 export default async function EditRecipePage({ params }: { params: Promise<{ id: string }> }) {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") redirect("/admin/kitchen/recipes");
+  const admin = await requireAdminSection("kitchen_ledger");
+  if (!can(admin, "calendar")) redirect("/admin/kitchen/recipes");
 
   const { id } = await params;
   const [ingredients, recipes, equipment] = await Promise.all([

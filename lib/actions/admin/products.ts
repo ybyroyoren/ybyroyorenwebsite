@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/admin-auth";
+import { can, requireAdmin, requirePermission } from "@/lib/admin-auth";
 import { expireCatalog } from "@/lib/cache";
 import { movedOrder, parseIds } from "@/lib/reorder";
 import { logAdminEvent } from "@/lib/audit";
@@ -73,8 +73,8 @@ async function logRelationChange(db: Db, productId: string, field: string, befor
 }
 
 export async function createProduct(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const name = String(formData.get("name") ?? "").trim();
@@ -123,8 +123,8 @@ export async function createProduct(formData: FormData): Promise<void> {
 }
 
 export async function updateProduct(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const id = String(formData.get("id") ?? "");
@@ -169,8 +169,8 @@ export async function updateProduct(formData: FormData): Promise<void> {
 }
 
 export async function deleteProduct(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const db = supabaseAdmin();
   const id = String(formData.get("id") ?? "");
   if (!id) return;
@@ -181,8 +181,8 @@ export async function deleteProduct(formData: FormData): Promise<void> {
 }
 
 export async function addProductSize(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const productId = String(formData.get("productId") ?? "");
@@ -206,8 +206,8 @@ export async function addProductSize(formData: FormData): Promise<void> {
 }
 
 export async function updateProductSize(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const id = String(formData.get("id") ?? "");
@@ -234,8 +234,8 @@ export async function updateProductSize(formData: FormData): Promise<void> {
 
 /** Shop order of the products. `order` = the ids as currently listed, `direction` = up | down. */
 export async function moveProduct(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const next = movedOrder(parseIds(formData.get("order")), String(formData.get("id") ?? ""), String(formData.get("direction") ?? ""));
   if (!next) return;
   const db = supabaseAdmin();
@@ -246,8 +246,8 @@ export async function moveProduct(formData: FormData): Promise<void> {
 
 /** Order of one product's sizes. `order` = that product's size ids as currently listed. */
 export async function moveProductSize(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const productId = String(formData.get("productId") ?? "");
   const next = movedOrder(parseIds(formData.get("order")), String(formData.get("id") ?? ""), String(formData.get("direction") ?? ""));
   if (!productId || !next) return;
@@ -261,8 +261,8 @@ export async function moveProductSize(formData: FormData): Promise<void> {
 
 /** The size that is preselected in the shop — independent of where it sits in the list. */
 export async function setDefaultSize(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const productId = String(formData.get("productId") ?? "");
   const id = String(formData.get("id") ?? "");
   if (!productId || !id) return;
@@ -275,8 +275,8 @@ export async function setDefaultSize(formData: FormData): Promise<void> {
 
 /** Moves one product photo earlier/later in the gallery (the order the shop shows them in). */
 export async function moveProductImage(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const productId = String(formData.get("productId") ?? "");
   const index = Number(formData.get("index"));
   const direction = String(formData.get("direction") ?? "");
@@ -295,7 +295,7 @@ export async function moveProductImage(formData: FormData): Promise<void> {
 
 export async function toggleSizeStock(formData: FormData): Promise<void> {
   const admin = await requireAdmin();
-  if (admin.role !== "owner" && admin.role !== "kitchen") return;
+  if (!can(admin, "shop_admin") && !can(admin, "shop_orders")) return;
   const db = supabaseAdmin();
 
   const id = String(formData.get("id") ?? "");
@@ -312,8 +312,8 @@ export async function toggleSizeStock(formData: FormData): Promise<void> {
 }
 
 export async function deleteProductSize(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const db = supabaseAdmin();
   const id = String(formData.get("id") ?? "");
   if (!id) return;
@@ -326,8 +326,8 @@ export async function deleteProductSize(formData: FormData): Promise<void> {
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 export async function createAllergen(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const labelHe = String(formData.get("labelHe") ?? "").trim();
   const labelEn = String(formData.get("labelEn") ?? "").trim();
   const color = String(formData.get("color") ?? "");
@@ -350,8 +350,8 @@ export async function createAllergen(formData: FormData): Promise<void> {
 }
 
 export async function updateAllergen(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   const labelHe = String(formData.get("labelHe") ?? "").trim();
   const color = String(formData.get("color") ?? "");
@@ -366,8 +366,8 @@ export async function updateAllergen(formData: FormData): Promise<void> {
 
 /** Deleting a tag also removes it from every product that had it (cascade). */
 export async function deleteAllergen(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
   await supabaseAdmin().from("allergens").delete().eq("id", id);
@@ -376,8 +376,8 @@ export async function deleteAllergen(formData: FormData): Promise<void> {
 }
 
 export async function createCategory(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const labelHe = String(formData.get("labelHe") ?? "").trim();
@@ -400,8 +400,8 @@ export async function createCategory(formData: FormData): Promise<void> {
 }
 
 export async function updateCategory(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   const labelHe = String(formData.get("labelHe") ?? "").trim();
   const labelEn = String(formData.get("labelEn") ?? "").trim();
@@ -414,8 +414,8 @@ export async function updateCategory(formData: FormData): Promise<void> {
 
 /** Removes the category; products that were in it simply stop being listed under it. */
 export async function deleteCategory(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const id = String(formData.get("id") ?? "");
@@ -434,15 +434,15 @@ export async function getProductImageUploadTicket(
   productId: string,
   filename: string
 ): Promise<UploadTicket | null> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return null;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return null;
   if (!productId) return null;
   return createUploadTicket(`products/${productId}`, filename);
 }
 
 export async function attachProductImage(productId: string, url: string): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   if (!productId || !url) return;
   const db = supabaseAdmin();
 
@@ -463,8 +463,8 @@ export async function attachProductImage(productId: string, url: string): Promis
 }
 
 export async function removeProductImage(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const productId = String(formData.get("productId") ?? "");

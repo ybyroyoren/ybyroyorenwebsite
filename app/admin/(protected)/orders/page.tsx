@@ -1,4 +1,4 @@
-import { requireAdminSection } from "@/lib/admin-auth";
+import { requireAdminSection, can } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import {
   updateOrderFulfillmentStatus,
@@ -27,7 +27,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
   const { tab } = await searchParams;
   const activeTab = tab === "closed" ? "closed" : "open";
   const admin = await requireAdminSection("orders");
-  const isOwner = admin.role === "owner";
+  const isOwner = can(admin, "shop_orders");
 
   const db = supabaseAdmin();
   const { data: orders } = await db

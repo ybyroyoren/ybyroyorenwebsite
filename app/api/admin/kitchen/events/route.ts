@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { scheduleCalendarSync } from "@/lib/calendarSync";
 import { createEvent, type EventInput } from "@/lib/kitchen/event-mutations";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") {
+  const admin = await requirePermission("calendar");
+  if (!admin) {
     return NextResponse.json({ error: "אין הרשאה" }, { status: 403 });
   }
 

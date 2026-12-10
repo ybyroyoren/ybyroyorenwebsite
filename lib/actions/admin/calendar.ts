@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin, SECTION_ROLES } from "@/lib/admin-auth";
+import { canAccessSection, requireAdmin } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { entryToRow } from "@/lib/calendarEntries";
 import { saveSettings } from "@/lib/integrationSettings";
@@ -13,7 +13,7 @@ import { scheduleCalendarSync, syncCalendar } from "@/lib/calendarSync";
 
 async function requireCalendarUser() {
   const admin = await requireAdmin();
-  if (!SECTION_ROLES.calendar.includes(admin.role)) redirect("/admin");
+  if (!canAccessSection(admin, "calendar")) redirect("/admin");
   return admin;
 }
 

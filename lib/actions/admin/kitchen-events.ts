@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { getEventById, getKitchenGraph } from "@/lib/kitchen/data";
 import { eventCostBreakdown, recipeHasMissingPrices } from "@/lib/kitchen/algorithms";
@@ -13,8 +13,8 @@ import type { KLEventCostSnapshot } from "@/lib/kitchen/types";
  * took place. Open events keep following current prices.
  */
 export async function closeKitchenEvent(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("calendar");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
@@ -43,8 +43,8 @@ export async function closeKitchenEvent(formData: FormData): Promise<void> {
 
 /** Back to a live cost (the frozen one is discarded). */
 export async function reopenKitchenEvent(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("calendar");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   if (!id) return;
   await supabaseAdmin().from("kl_events").update({ closed_at: null, cost_snapshot: null }).eq("id", id);

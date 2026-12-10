@@ -1,4 +1,4 @@
-import { requireAdminSection } from "@/lib/admin-auth";
+import { requireAdminSection, can } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { deleteInquiry, updateInquiryStatus } from "@/lib/actions/admin/events";
 import Link from "next/link";
@@ -43,7 +43,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
   const { tab } = await searchParams;
   const activeTab = tab === "closed" ? "closed" : "open";
   const admin = await requireAdminSection("events");
-  const isOwner = admin.role === "owner";
+  const isOwner = can(admin, "calendar");
   const db = supabaseAdmin();
   const { data: inquiries } = await db
     .from("event_inquiries")

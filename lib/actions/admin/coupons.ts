@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 export async function createCoupon(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const code = String(formData.get("code") ?? "").trim().toUpperCase();
@@ -39,8 +39,8 @@ export async function createCoupon(formData: FormData): Promise<void> {
 }
 
 export async function setCouponScope(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const id = String(formData.get("id") ?? "");
   const appliesTo = String(formData.get("appliesTo") ?? "");
   const mealTarget = String(formData.get("mealTarget") ?? "");
@@ -50,8 +50,8 @@ export async function setCouponScope(formData: FormData): Promise<void> {
 }
 
 export async function toggleCoupon(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const id = String(formData.get("id") ?? "");
@@ -63,8 +63,8 @@ export async function toggleCoupon(formData: FormData): Promise<void> {
 }
 
 export async function deleteCoupon(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_admin");
+  if (!admin) return;
   const db = supabaseAdmin();
   const id = String(formData.get("id") ?? "");
   if (!id) return;

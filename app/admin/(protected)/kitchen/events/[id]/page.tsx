@@ -1,12 +1,12 @@
 import { notFound, redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/admin-auth";
+import { can, requireAdminSection } from "@/lib/admin-auth";
 import { getEventById, getGuestsList, getRecipes } from "@/lib/kitchen/data";
 import { getActiveTeamNames } from "@/lib/team";
 import { EventEditorForm } from "@/components/admin/kitchen/EventEditorForm";
 
 export default async function EditEventPage({ params }: { params: Promise<{ id: string }> }) {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") redirect("/admin/kitchen/events");
+  const admin = await requireAdminSection("kitchen_ledger");
+  if (!can(admin, "calendar")) redirect("/admin/kitchen/events");
 
   const { id } = await params;
   const [event, recipes, guests, staffNames] = await Promise.all([getEventById(id), getRecipes(), getGuestsList(), getActiveTeamNames()]);

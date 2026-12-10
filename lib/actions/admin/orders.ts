@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { expireCatalog } from "@/lib/cache";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { computeCartTotals } from "@/lib/pricing";
 
@@ -10,8 +10,8 @@ const PAYMENT_STATUSES = ["pending", "paid", "cancelled"];
 const PAYMENT_METHODS = ["website", "credit_card", "bit", "paybox", "cash", "bank_transfer"];
 
 export async function deleteOrder(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_orders");
+  if (!admin) return;
   const db = supabaseAdmin();
   const id = String(formData.get("id") ?? "");
   if (!id) return;
@@ -22,8 +22,8 @@ export async function deleteOrder(formData: FormData): Promise<void> {
 }
 
 export async function updateOrderPayment(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_orders");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const id = String(formData.get("id") ?? "");
@@ -47,8 +47,8 @@ const FULFILLMENT_STATUSES = [
 ];
 
 export async function updateOrderFulfillmentStatus(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (!["owner", "kitchen"].includes(admin.role)) return;
+  const admin = await requirePermission("shop_orders");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const id = String(formData.get("id") ?? "");
@@ -66,8 +66,8 @@ export interface ManualOrderItemInput {
 }
 
 export async function createManualOrder(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") return;
+  const admin = await requirePermission("shop_orders");
+  if (!admin) return;
   const db = supabaseAdmin();
 
   const customerName = String(formData.get("customerName") ?? "").trim();

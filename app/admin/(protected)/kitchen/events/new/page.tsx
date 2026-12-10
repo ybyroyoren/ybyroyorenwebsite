@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/admin-auth";
+import { can, requireAdminSection } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { getGuestsList, getRecipes } from "@/lib/kitchen/data";
 import { getActiveTeamNames } from "@/lib/team";
@@ -11,8 +11,8 @@ import styles from "../../../../admin.module.css";
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function NewEventPage({ searchParams }: { searchParams: Promise<{ date?: string; inquiry?: string; entry?: string }> }) {
-  const admin = await requireAdmin();
-  if (admin.role !== "owner") redirect("/admin/kitchen/events");
+  const admin = await requireAdminSection("kitchen_ledger");
+  if (!can(admin, "calendar")) redirect("/admin/kitchen/events");
 
   const { date, inquiry, entry } = await searchParams;
   const [recipes, guests, staffNames] = await Promise.all([getRecipes(), getGuestsList(), getActiveTeamNames()]);
