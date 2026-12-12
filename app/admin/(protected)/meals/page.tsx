@@ -11,6 +11,7 @@ import {
   updateRegistrationPayment,
   addRegistrationPayment,
   markRegistrationPaidInFull,
+  issueRegistrationInvoice,
   updateDiner,
   updateRegistrationContact,
 } from "@/lib/actions/admin/meal-registrations";
@@ -33,6 +34,7 @@ const REGISTRATION_ACTIONS = {
   updateRegistrationPayment,
   addRegistrationPayment,
   markRegistrationPaidInFull,
+  issueRegistrationInvoice,
   moveDinerToMeal,
 };
 
@@ -54,7 +56,7 @@ export default async function AdminMealsPage({ searchParams }: { searchParams: P
   const { data: registrations } = await db
     .from("meal_registrations")
     .select(
-      "id, meal_id, customer_name, customer_email, customer_phone, status, source, occasions, occasion_other, extra_notes, seating_note, consented_at, deposit_discount, balance_discount, paid_amount, coupons(code), meal_diners(id, full_name, age, gender, dietary_restrictions, notes, favorite_foods, deposit_paid)"
+      "id, meal_id, customer_name, customer_email, customer_phone, status, source, occasions, occasion_other, extra_notes, seating_note, consented_at, deposit_discount, balance_discount, paid_amount, invoice_doc_id, coupons(code), meal_diners(id, full_name, age, gender, dietary_restrictions, notes, favorite_foods, deposit_paid)"
     )
     .order("created_at", { ascending: false });
 
@@ -80,6 +82,7 @@ export default async function AdminMealsPage({ searchParams }: { searchParams: P
       balanceDiscount: Number(r.balance_discount ?? 0),
       paidAmount: Number(r.paid_amount ?? 0),
       pricePerSeat: priceByMeal.get(r.meal_id) ?? 0,
+      invoiceIssued: Boolean(r.invoice_doc_id),
       diners: r.meal_diners.map((d) => ({
         id: d.id,
         fullName: d.full_name,

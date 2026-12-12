@@ -31,6 +31,8 @@ export interface IssueTaxInvoiceParams {
   items: ReceiptLineItem[];
   /** The receipt this invoice closes, when there is one. */
   linkedReceiptId?: string | null;
+  /** true when item prices already include VAT (open meals); false/absent = before VAT (shop). */
+  pricesIncludeVat?: boolean;
 }
 
 export interface IssueReceiptResult {
@@ -141,14 +143,14 @@ export async function issueTaxInvoice(params: IssueTaxInvoiceParams): Promise<Is
     attachment: true,
     client: {
       name: params.customerName,
-      emails: [params.customerEmail],
+      emails: params.customerEmail ? [params.customerEmail] : [],
     },
     income: params.items.map((item) => ({
       description: item.description,
       quantity: item.quantity,
       price: item.unitPrice,
       currency: "ILS",
-      vatType: 0, // price before VAT
+      vatType: params.pricesIncludeVat ? 1 : 0, // 0 = price before VAT, 1 = price includes VAT
     })),
     ...(params.linkedReceiptId && !params.linkedReceiptId.startsWith("unconfigured-")
       ? { linkedDocumentIds: [params.linkedReceiptId] }

@@ -43,6 +43,8 @@ export interface RegistrationData {
   paidAmount: number;
   /** The meal's price per diner (for what is left to pay). */
   pricePerSeat: number;
+  /** A tax invoice was already issued for this booking (the button works once). */
+  invoiceIssued: boolean;
   diners: DinerData[];
 }
 
@@ -62,6 +64,7 @@ export interface MealRegistrationActions {
   updateRegistrationPayment: (fd: FormData) => Promise<void>;
   addRegistrationPayment: (fd: FormData) => Promise<void>;
   markRegistrationPaidInFull: (fd: FormData) => Promise<void>;
+  issueRegistrationInvoice: (fd: FormData) => Promise<void>;
   moveDinerToMeal: (fd: FormData) => Promise<void>;
 }
 
@@ -275,6 +278,17 @@ function RegistrationGroup({
     router.refresh();
   }
 
+  const [issuingInvoice, setIssuingInvoice] = useState(false);
+  async function handleIssueInvoice() {
+    if (!window.confirm(`להוציא חשבונית מס ל${reg.customerName}? אפשר להוציא חשבונית אחת בלבד לכל הזמנה.`)) return;
+    setIssuingInvoice(true);
+    const fd = new FormData();
+    fd.set("id", reg.id);
+    await actions.issueRegistrationInvoice(fd);
+    setIssuingInvoice(false);
+    router.refresh();
+  }
+
   async function handlePaymentSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     await actions.updateRegistrationPayment(new FormData(e.currentTarget));
@@ -311,6 +325,16 @@ function RegistrationGroup({
                 <button type="button" className={styles.btnSecondary} onClick={handlePaidInFull} title="הלקוח שילם את כל מה שנותר">
                   שולם הכל
                 </button>
+              )}
+              {reg.invoiceIssued ? (
+                <span className={styles.muted}>חשבונית מס הונפקה</span>
+              ) : (
+                reg.status !== "cancelled" &&
+                !reg.unpaidWebBooking && (
+                  <button type="button" className={styles.btnSecondary} onClick={handleIssueInvoice} disabled={issuingInvoice}>
+                    {issuingInvoice ? "מוציא חשבונית..." : "הוצאת חשבונית מס"}
+                  </button>
+                )
               )}
               <button type="button" className={styles.btnSecondary} onClick={() => setAddingDiner(true)}>
                 + הוספת סועד

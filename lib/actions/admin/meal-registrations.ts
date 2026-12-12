@@ -5,6 +5,9 @@ import { requirePermission } from "@/lib/admin-auth";
 import { expireMeals } from "@/lib/cache";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { DEPOSIT_PER_SEAT } from "@/lib/mealPayments";
+import { issueTaxInvoice } from "@/lib/green-invoice";
+import { notifyReceiptFailed } from "@/lib/notifications";
+import { formatCurrency } from "@/lib/pricing";
 
 type Db = ReturnType<typeof supabaseAdmin>;
 
@@ -283,6 +286,62 @@ export async function markRegistrationPaidInFull(formData: FormData): Promise<vo
   const price = Number((reg.meals as unknown as { price_per_seat: number } | null)?.price_per_seat ?? 0);
   const netTotal = Math.max(0, price * (diners?.length ?? 0) - Number(reg.deposit_discount) - Number(reg.balance_discount));
   await savePayment(db, id, Math.max(Number(reg.paid_amount), Math.round(netTotal * 100) / 100), Number(reg.deposit_discount), Number(reg.balance_discount));
+  refreshPayments();
+}
+
+/**
+ * The "הוצאת חשבונית מס" button: issues the booking's tax invoice for the whole meal
+ * (after discounts, prices include VAT), linked to the deposit's receipt. Works once per
+ * booking: the row is claimed before the document is created, so a second press does nothing.
+ */
+export async function issueRegistrationInvoice(formData: FormData): Promise<void> {
+  const admin = await requirePermission("meals");
+  if (!admin) return;
+  const db = supabaseAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+
+  const { data: claimed } = await db
+    .from("meal_registrations")
+    .update({ invoice_doc_id: "issuing" })
+    .eq("id", id)
+    .is("invoice_doc_id", null)
+    .neq("status", "cancelled")
+    .select("id, customer_name, customer_email, receipt_doc_id, deposit_discount, balance_discount, meals(title, price_per_seat)")
+    .maybeSingle();
+  if (!claimed) return;
+
+  const meal = claimed.meals as unknown as { title: string; price_per_seat: number } | null;
+  const { data: diners } = await db.from("meal_diners").select("id").eq("registration_id", id);
+  const seats = diners?.length ?? 0;
+  const discount = Number(claimed.deposit_discount ?? 0) + Number(claimed.balance_discount ?? 0);
+  const lines = [{ description: `ארוחה — ${meal?.title ?? ""}`.trim(), quantity: seats, unitPrice: Number(meal?.price_per_seat ?? 0) }];
+  if (discount > 0) lines.push({ description: "הנחה", quantity: 1, unitPrice: -discount });
+  const total = Math.max(0, Number(meal?.price_per_seat ?? 0) * seats - discount);
+
+  try {
+    if (seats === 0 || total <= 0) throw new Error("אין סכום לחשבונית (אין סועדים או שהכל בהנחה)");
+    const invoice = await issueTaxInvoice({
+      customerName: claimed.customer_name,
+      customerEmail: claimed.customer_email,
+      items: lines,
+      linkedReceiptId: claimed.receipt_doc_id,
+      pricesIncludeVat: true,
+    });
+    await db.from("meal_registrations").update({ invoice_doc_id: invoice.documentId }).eq("id", id);
+  } catch (err) {
+    // Release the claim so the button can be pressed again once the problem is fixed.
+    await db.from("meal_registrations").update({ invoice_doc_id: null }).eq("id", id);
+    console.error(`[green-invoice] Failed to issue tax invoice for registration ${id}:`, err);
+    await notifyReceiptFailed({
+      orderId: id,
+      customerName: claimed.customer_name,
+      customerEmail: claimed.customer_email,
+      totalFormatted: formatCurrency(total),
+      reason: err instanceof Error ? err.message.slice(0, 300) : "שגיאה לא ידועה",
+      docKind: "חשבונית מס",
+    });
+  }
   refreshPayments();
 }
 
