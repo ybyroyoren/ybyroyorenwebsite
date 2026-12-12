@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { expireCatalog } from "@/lib/cache";
 import { requirePermission } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/server";
-import { computeCartTotals } from "@/lib/pricing";
+import { computeCartTotals, formatCurrency } from "@/lib/pricing";
+import { issueTaxInvoice } from "@/lib/green-invoice";
+import { notifyReceiptFailed } from "@/lib/notifications";
 
 const PAYMENT_STATUSES = ["pending", "paid", "cancelled"];
 const PAYMENT_METHODS = ["website", "credit_card", "bit", "paybox", "cash", "bank_transfer"];
@@ -56,8 +58,58 @@ export async function updateOrderFulfillmentStatus(formData: FormData): Promise<
   if (!id || !FULFILLMENT_STATUSES.includes(fulfillmentStatus)) return;
 
   await db.from("orders").update({ fulfillment_status: fulfillmentStatus }).eq("id", id);
+  if (fulfillmentStatus === "completed") await issueInvoiceOnPickup(id);
   revalidatePath("/admin/orders");
   expireCatalog(); // the shop's stock and daily limits follow orders
+}
+
+/**
+ * Roy's bookkeeping rule: a receipt when the money comes in (at payment), a tax invoice
+ * when the order is handed over. Marking a website order as collected issues the
+ * invoice, linked to its receipt. Only once per order, and only for orders paid
+ * through the site (orders entered by hand keep their documents by hand).
+ */
+async function issueInvoiceOnPickup(orderId: string): Promise<void> {
+  const db = supabaseAdmin();
+  const { data: order } = await db
+    .from("orders")
+    .select("id, customer_name, customer_email, status, receipt_doc_id, invoice_doc_id, greeting_card_fee, discount, total")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (!order || order.status !== "paid" || !order.receipt_doc_id || order.invoice_doc_id) return;
+
+  const { data: items } = await db
+    .from("order_items")
+    .select("product_name, size_label, unit_price, qty")
+    .eq("order_id", orderId);
+
+  const lines = (items ?? []).map((i) => ({
+    description: i.size_label ? `${i.product_name} — ${i.size_label}` : i.product_name,
+    quantity: i.qty,
+    unitPrice: i.unit_price,
+  }));
+  if (order.greeting_card_fee > 0) lines.push({ description: "כרטיס ברכה", quantity: 1, unitPrice: order.greeting_card_fee });
+  if (order.discount > 0) lines.push({ description: "הנחה (קופון)", quantity: 1, unitPrice: -order.discount });
+
+  try {
+    const invoice = await issueTaxInvoice({
+      customerName: order.customer_name,
+      customerEmail: order.customer_email,
+      items: lines,
+      linkedReceiptId: order.receipt_doc_id,
+    });
+    await db.from("orders").update({ invoice_doc_id: invoice.documentId }).eq("id", orderId);
+  } catch (err) {
+    console.error(`[green-invoice] Failed to issue tax invoice for order ${orderId}:`, err);
+    await notifyReceiptFailed({
+      orderId: order.id,
+      customerName: order.customer_name,
+      customerEmail: order.customer_email,
+      totalFormatted: formatCurrency(order.total),
+      reason: err instanceof Error ? err.message.slice(0, 300) : "שגיאה לא ידועה",
+      docKind: "חשבונית מס",
+    });
+  }
 }
 
 export interface ManualOrderItemInput {

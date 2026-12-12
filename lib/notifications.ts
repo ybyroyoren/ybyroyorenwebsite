@@ -201,14 +201,17 @@ export async function notifyReceiptFailed(params: {
   customerEmail: string;
   totalFormatted: string;
   reason: string;
+  /** Which document failed: "קבלה" (at payment, the default) or "חשבונית מס" (at pickup). */
+  docKind?: string;
 }): Promise<void> {
+  const doc = params.docKind ?? "קבלה";
   await alert(
     "shop_order",
-    `שגיאה בהנפקת חשבונית — ${params.customerName}`,
+    `שגיאה בהנפקת ${doc} — ${params.customerName}`,
     `
       <div dir="rtl" style="font-family: sans-serif;">
-        <h2>החשבונית לא הונפקה אוטומטית</h2>
-        <p>ההזמנה שולמה, אך חשבונית המס/קבלה לא נוצרה ולא נשלחה ללקוח. יש להפיק אותה ידנית.</p>
+        <h2>ה${doc} לא הונפקה אוטומטית</h2>
+        <p>ה${doc} להזמנה לא נוצרה ולא נשלחה ללקוח. יש להפיק אותה ידנית.</p>
         <p><b>לקוח:</b> ${escapeHtml(params.customerName)} · ${escapeHtml(params.customerEmail)}</p>
         <p><b>מספר הזמנה:</b> ${params.orderId}</p>
         <p><b>סכום:</b> ${params.totalFormatted}</p>
@@ -216,9 +219,9 @@ export async function notifyReceiptFailed(params: {
       </div>
     `,
     {
-      kind: "חשבונית לא הונפקה",
+      kind: `${doc} לא הונפקה`,
       customer: `${params.customerName} · ${params.customerEmail}`,
-      details: `הזמנה ${params.orderId.slice(0, 8)} · ${params.totalFormatted} · יש להפיק חשבונית ידנית`,
+      details: `הזמנה ${params.orderId.slice(0, 8)} · ${params.totalFormatted} · יש להפיק ${doc} ידנית`,
     }
   );
 }

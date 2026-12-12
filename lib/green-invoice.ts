@@ -1,10 +1,9 @@
 import "server-only";
 
-// חשבונית ירוקה / Green Invoice integration — issues a חשבונית מס/קבלה
-// (tax invoice + receipt, type 320) after a payment succeeds. Roy is עוסק
-// מורשה (VAT-registered), and payment happens at the same moment as the
-// sale, so 320 is the legally correct document — not 300, which is a plain
-// "חשבון עסקה" (proforma/transaction record), not a real tax receipt.
+// חשבונית ירוקה / Green Invoice integration. Roy's bookkeeping rule: a קבלה
+// (receipt, type 400) when the money comes in, and a חשבונית מס (tax invoice,
+// type 305) when the service is given — for the shop, when the order is marked
+// as collected in the admin. The invoice is linked to the order's receipt.
 // The service is now branded "morning": auth moved to the OAuth endpoint below
 // (the old /account/token returns 404), the documents API base is unchanged.
 // Docs: https://developers.morning.co/api
@@ -23,6 +22,15 @@ export interface IssueReceiptParams {
   customerEmail: string;
   items: ReceiptLineItem[];
   total: number;
+}
+
+export interface IssueTaxInvoiceParams {
+  customerName: string;
+  customerEmail: string;
+  /** Line items, prices before VAT. */
+  items: ReceiptLineItem[];
+  /** The receipt this invoice closes, when there is one. */
+  linkedReceiptId?: string | null;
 }
 
 export interface IssueReceiptResult {
@@ -61,6 +69,32 @@ async function getToken(): Promise<string> {
   return token;
 }
 
+/** Today's date in Israel as YYYY-MM-DD — morning rejects a payment with no date (error 2426). */
+function israelToday(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+}
+
+async function createDocument(body: Record<string, unknown>): Promise<IssueReceiptResult> {
+  const token = await getToken();
+  const res = await fetch(`${API_BASE}/documents`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    throw new Error(`Green Invoice document creation failed: ${res.status} ${await res.text()}`);
+  }
+  const data = (await res.json()) as { id: string | number; url?: { origin?: string; he?: string; en?: string } };
+  return {
+    documentId: String(data.id),
+    documentUrl: data.url?.he ?? data.url?.origin ?? null,
+  };
+}
+
+/** קבלה (type 400) for money received. The items only describe what was paid for. */
 export async function issueReceipt(params: IssueReceiptParams): Promise<IssueReceiptResult> {
   if (!isConfigured()) {
     console.warn(
@@ -69,49 +103,55 @@ export async function issueReceipt(params: IssueReceiptParams): Promise<IssueRec
     return { documentId: `unconfigured-${Date.now()}`, documentUrl: null };
   }
 
-  const token = await getToken();
-
-  const res = await fetch(`${API_BASE}/documents`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
+  return createDocument({
+    type: 400, // קבלה
+    lang: "he",
+    currency: "ILS",
+    description: params.items.map((i) => (i.quantity > 1 ? `${i.description} ×${i.quantity}` : i.description)).join(", ").slice(0, 250),
+    // emails → morning emails the customer a link to the document;
+    // attachment → the PDF is attached to that email as well.
+    attachment: true,
+    client: {
+      name: params.customerName,
+      emails: [params.customerEmail],
     },
-    body: JSON.stringify({
-      type: 320, // חשבונית מס/קבלה — Tax Invoice + Receipt
-      lang: "he",
-      currency: "ILS",
-      vatType: 0,
-      // emails → morning emails the customer a link to the document;
-      // attachment → the PDF is attached to that email as well.
-      attachment: true,
-      client: {
-        name: params.customerName,
-        emails: [params.customerEmail],
-      },
-      income: params.items.map((item) => ({
-        description: item.description,
-        quantity: item.quantity,
-        price: item.unitPrice,
+    payment: [
+      {
+        type: 3, // כרטיס אשראי
+        date: israelToday(),
+        price: params.total,
         currency: "ILS",
-        vatType: 0,
-      })),
-      payment: [
-        {
-          type: 3, // כרטיס אשראי
-          price: params.total,
-        },
-      ],
-    }),
+      },
+    ],
   });
+}
 
-  if (!res.ok) {
-    throw new Error(`Green Invoice document creation failed: ${res.status} ${await res.text()}`);
+/** חשבונית מס (type 305), issued when the service is given. Item prices are before VAT. */
+export async function issueTaxInvoice(params: IssueTaxInvoiceParams): Promise<IssueReceiptResult> {
+  if (!isConfigured()) {
+    console.warn(`[green-invoice] Not configured — skipping tax invoice for ${params.customerEmail}.`);
+    return { documentId: `unconfigured-${Date.now()}`, documentUrl: null };
   }
 
-  const data = (await res.json()) as { id: string | number; url?: { origin?: string; he?: string; en?: string } };
-  return {
-    documentId: String(data.id),
-    documentUrl: data.url?.he ?? data.url?.origin ?? null,
-  };
+  return createDocument({
+    type: 305, // חשבונית מס
+    lang: "he",
+    currency: "ILS",
+    vatType: 0,
+    attachment: true,
+    client: {
+      name: params.customerName,
+      emails: [params.customerEmail],
+    },
+    income: params.items.map((item) => ({
+      description: item.description,
+      quantity: item.quantity,
+      price: item.unitPrice,
+      currency: "ILS",
+      vatType: 0, // price before VAT
+    })),
+    ...(params.linkedReceiptId && !params.linkedReceiptId.startsWith("unconfigured-")
+      ? { linkedDocumentIds: [params.linkedReceiptId] }
+      : {}),
+  });
 }
