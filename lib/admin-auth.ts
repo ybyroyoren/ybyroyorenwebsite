@@ -75,6 +75,7 @@ export type AdminSection =
   | "pickup_rules"
   | "meals"
   | "open_payments"
+  | "outside_payments"
   | "events"
   | "messages"
   | "team"
@@ -93,6 +94,7 @@ export const SECTION_ACCESS: Record<AdminSection, Permission | "owner"> = {
   pickup_rules: "shop_admin",
   meals: "meals",
   open_payments: "meals",
+  outside_payments: "owner",
   events: "calendar",
   messages: "owner",
   team: "owner",

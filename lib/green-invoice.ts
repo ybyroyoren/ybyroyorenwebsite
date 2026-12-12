@@ -38,6 +38,45 @@ export interface IssueTaxInvoiceParams {
 export interface IssueReceiptResult {
   documentId: string;
   documentUrl: string | null;
+  /** The document's number in Green Invoice, when it returns one. */
+  documentNumber?: string | null;
+}
+
+/** How a payment came in, as the site records it. */
+export type PaymentMethod = "bank_transfer" | "credit_card" | "bit" | "paybox" | "cash";
+
+/**
+ * morning's payment row for a method. type: 1 cash, 3 credit card, 4 bank transfer,
+ * 10 payment app (appType 1 = Bit, 3 = PayBox).
+ */
+function paymentRow(method: PaymentMethod, date: string, price: number): Record<string, unknown> {
+  const base = { date, price, currency: "ILS" };
+  switch (method) {
+    case "cash":
+      return { ...base, type: 1 };
+    case "credit_card":
+      return { ...base, type: 3 };
+    case "bank_transfer":
+      return { ...base, type: 4 };
+    case "bit":
+      return { ...base, type: 10, appType: 1 };
+    case "paybox":
+      return { ...base, type: 10, appType: 3 };
+  }
+}
+
+export interface IssueOutsidePaymentParams {
+  customerName: string;
+  /** Empty = the document is made but not emailed to anyone. */
+  customerEmail?: string | null;
+  description: string;
+  /** What was paid, VAT included. */
+  amount: number;
+  /** The day the money came in, YYYY-MM-DD. */
+  paidOn: string;
+  method: PaymentMethod;
+  /** 320 = חשבונית מס/קבלה, 400 = קבלה. */
+  docType: 320 | 400;
 }
 
 const isConfigured = () =>
@@ -89,10 +128,15 @@ async function createDocument(body: Record<string, unknown>): Promise<IssueRecei
   if (!res.ok) {
     throw new Error(`Green Invoice document creation failed: ${res.status} ${await res.text()}`);
   }
-  const data = (await res.json()) as { id: string | number; url?: { origin?: string; he?: string; en?: string } };
+  const data = (await res.json()) as {
+    id: string | number;
+    number?: string | number;
+    url?: { origin?: string; he?: string; en?: string };
+  };
   return {
     documentId: String(data.id),
     documentUrl: data.url?.he ?? data.url?.origin ?? null,
+    documentNumber: data.number != null ? String(data.number) : null,
   };
 }
 
@@ -155,5 +199,45 @@ export async function issueTaxInvoice(params: IssueTaxInvoiceParams): Promise<Is
     ...(params.linkedReceiptId && !params.linkedReceiptId.startsWith("unconfigured-")
       ? { linkedDocumentIds: [params.linkedReceiptId] }
       : {}),
+  });
+}
+
+/**
+ * One document for a payment that came in outside the site's checkout (bank transfer, PayBox,
+ * a Grow link sent by hand). The document is dated today, as morning requires; the payment row
+ * carries the day the money actually came in and how it was paid.
+ */
+export async function issueOutsidePaymentDocument(params: IssueOutsidePaymentParams): Promise<IssueReceiptResult> {
+  if (!isConfigured()) {
+    console.warn(`[green-invoice] Not configured — skipping document for ${params.customerName} (₪${params.amount}).`);
+    return { documentId: `unconfigured-${Date.now()}`, documentUrl: null };
+  }
+
+  const emails = params.customerEmail ? [params.customerEmail] : [];
+  const common = {
+    type: params.docType,
+    lang: "he",
+    currency: "ILS",
+    description: params.description.slice(0, 250),
+    attachment: emails.length > 0,
+    client: { name: params.customerName, emails },
+    payment: [paymentRow(params.method, params.paidOn, params.amount)],
+  };
+
+  if (params.docType === 400) return createDocument(common);
+
+  // חשבונית מס/קבלה: one income line, price includes VAT, equal to the payment.
+  return createDocument({
+    ...common,
+    vatType: 0,
+    income: [
+      {
+        description: params.description.slice(0, 250),
+        quantity: 1,
+        price: params.amount,
+        currency: "ILS",
+        vatType: 1, // price includes VAT
+      },
+    ],
   });
 }

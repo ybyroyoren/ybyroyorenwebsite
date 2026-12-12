@@ -29,6 +29,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { section: "meals", href: "/admin/meals", label: "ארוחות ורשומים" },
       { section: "open_payments", href: "/admin/open-payments", label: "תשלומים פתוחים" },
+      { section: "outside_payments", href: "/admin/outside-payments", label: "מסמכים לתשלומים מבחוץ" },
     ],
   },
   {

@@ -10,6 +10,7 @@ const SECTION_PATH: Record<string, string> = {
   pickup_rules: "/admin/pickup-rules",
   meals: "/admin/meals",
   open_payments: "/admin/open-payments",
+  outside_payments: "/admin/outside-payments",
   events: "/admin/events",
   messages: "/admin/messages",
   kitchen_ledger: "/admin/kitchen",
